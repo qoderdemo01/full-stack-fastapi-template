@@ -70,6 +70,8 @@ class UsersPublic(SQLModel):
 class ItemBase(SQLModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=255)
+    price: float = Field(default=0.0, ge=0, description="单价（元）")
+    quantity: int = Field(default=1, ge=0, description="数量")
 
 
 # Properties to receive on item creation
@@ -81,6 +83,8 @@ class ItemCreate(ItemBase):
 class ItemUpdate(SQLModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=255)
+    price: float | None = Field(default=None, ge=0, description="单价（元）")
+    quantity: int | None = Field(default=None, ge=0, description="数量")
 
 
 # Database model, database table inferred from class name
@@ -103,6 +107,7 @@ class ItemPublic(ItemBase):
 class ItemsPublic(SQLModel):
     data: list[ItemPublic]
     count: int
+    total: float = 0.0
 
 
 # Generic message

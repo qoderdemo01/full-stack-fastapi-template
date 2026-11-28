@@ -43,7 +43,17 @@ function ItemsTableContent() {
     )
   }
 
-  return <DataTable columns={columns} data={items.data} />
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+        条目数量：{items.count}　应收合计：
+        <span className="text-base font-semibold">
+          ¥{(items.total ?? 0).toFixed(2)}
+        </span>
+      </div>
+      <DataTable columns={columns} data={items.data} />
+    </div>
+  )
 }
 
 function ItemsTable() {
