@@ -63,6 +63,18 @@ export const columns: ColumnDef<DataTableFeatures, ItemPublic>[] = [
     },
   },
   {
+    accessorKey: "price",
+    header: "单价（元）",
+    cell: ({ row }) => (
+      <span className="font-mono">{(row.original.price ?? 0).toFixed(2)}</span>
+    ),
+  },
+  {
+    accessorKey: "quantity",
+    header: "数量",
+    cell: ({ row }) => <span className="font-mono">{row.original.quantity}</span>,
+  },
+  {
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row }) => (
