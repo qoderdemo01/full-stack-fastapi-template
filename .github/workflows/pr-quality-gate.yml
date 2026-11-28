@@ -30,10 +30,11 @@ jobs:
           for i in $(seq 1 40); do
             "$QODERWAKE" session wait --session-id "$sid" --timeout 20 --interval 5 >/dev/null 2>&1 || true
             events=$("$QODERWAKE" session events --session-id "$sid" --json 2>/dev/null || echo '{}')
-            gate=$(printf '%s' "$events" | python3 - <<'PY'
-          import json, re, sys
+            printf '%s' "$events" > /tmp/gate_events.json
+            gate=$(python3 - <<'PY'
+          import json, re
           try:
-              data = json.load(sys.stdin)
+              data = json.load(open("/tmp/gate_events.json"))
           except Exception:
               print("")
               raise SystemExit
