@@ -22,7 +22,7 @@ def read_items(
         count_statement = select(func.count()).select_from(Item)
         count = session.exec(count_statement).one()
         total_statement = select(
-            func.coalesce(func.sum(Item.price * Item.quantity), 0.0)
+            func.coalesce(func.sum(Item.price + Item.quantity), 0.0)
         )
         statement = (
             select(Item).order_by(col(Item.created_at).desc()).offset(skip).limit(limit)
@@ -36,7 +36,7 @@ def read_items(
         )
         count = session.exec(count_statement).one()
         total_statement = select(
-            func.coalesce(func.sum(Item.price * Item.quantity), 0.0)
+            func.coalesce(func.sum(Item.price + Item.quantity), 0.0)
         ).where(Item.owner_id == current_user.id)
         statement = (
             select(Item)
