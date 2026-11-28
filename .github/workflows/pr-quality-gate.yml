@@ -1,0 +1,37 @@
+name: pr-quality-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  qoderwake-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Trigger QoderWake quality gate
+        env:
+          QODERWAKE_GATE_URL: ${{ secrets.QODERWAKE_GATE_URL }}
+        run: |
+          set -euo pipefail
+          payload=$(jq -n \
+            --arg repo "${{ github.repository }}" \
+            --arg ref "${{ github.head_ref }}" \
+            --arg base "${{ github.base_ref }}" \
+            --arg sha "${{ github.sha }}" \
+            --argjson pr "${{ github.event.pull_request.number }}" \
+            '{repo:$repo, ref:$ref, baseRef:$base, commit:$sha, prNumber:$pr, environment:"ci"}')
+          echo "payload: $payload"
+          resp=$(curl -sS -X POST "$QODERWAKE_GATE_URL" \
+            -H 'Content-Type: application/json' \
+            -d "$payload")
+          echo "response: $resp"
+          echo "$resp" > gate-result.json
+      - name: Upload gate trigger result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qoderwake-gate-result
+          path: gate-result.json
