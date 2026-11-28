@@ -8,7 +8,7 @@ on:
 jobs:
   qoderwake-gate:
     runs-on: [self-hosted, linux, x64]
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +27,7 @@ jobs:
           echo "$out"
           sid=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sessionId"])')
           gate=""
-          for i in $(seq 1 40); do
+          for i in $(seq 1 60); do
             "$QODERWAKE" session wait --session-id "$sid" --timeout 20 --interval 5 >/dev/null 2>&1 || true
             events=$("$QODERWAKE" session events --session-id "$sid" --json 2>/dev/null || echo '{}')
             printf '%s' "$events" > /tmp/gate_events.json
