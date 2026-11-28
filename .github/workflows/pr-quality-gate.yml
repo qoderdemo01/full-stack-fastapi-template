@@ -8,32 +8,28 @@ on:
 jobs:
   qoderwake-gate:
     runs-on: [self-hosted, linux, x64]
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - name: Run QoderWake quality gate
         env:
+          QODERWAKE: /root/.qoderwake/bin/qoderwake
           WAKER_ID: d45d449c2d74
-          AUTOMATION_ID: tr_665a3f5567999103c312ca87
+          AUTOMATION_ID: tr_683bcb50646545b8a2b34528
         run: |
           set -euo pipefail
-          payload=$(jq -n \
-            --arg repo "${{ github.repository }}" \
-            --arg ref "${{ github.head_ref }}" \
-            --arg base "${{ github.base_ref }}" \
-            --arg sha "${{ github.sha }}" \
-            --argjson pr "${{ github.event.pull_request.number }}" \
-            '{repo:$repo, ref:$ref, baseRef:$base, commit:$sha, prNumber:$pr, environment:"ci"}')
+          payload=$(printf '{"repo":"%s","ref":"%s","baseRef":"%s","commit":"%s","prNumber":%s,"environment":"ci"}' \
+            "${{ github.repository }}" "${{ github.head_ref }}" "${{ github.base_ref }}" "${{ github.sha }}" "${{ github.event.pull_request.number }}")
           echo "payload=$payload"
-          out=$(qoderwake automation invoke --waker-id "$WAKER_ID" --automation-id "$AUTOMATION_ID" --input "$payload" --json)
+          out=$("$QODERWAKE" automation invoke --waker-id "$WAKER_ID" --automation-id "$AUTOMATION_ID" --input "$payload" --json)
           echo "$out"
-          sid=$(printf '%s' "$out" | jq -r '.sessionId')
+          sid=$(printf '%s' "$out" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sessionId"])')
           gate=""
-          for i in $(seq 1 30); do
-            qoderwake session wait --session-id "$sid" --timeout 20 --interval 5 >/dev/null 2>&1 || true
-            events=$(qoderwake session events --session-id "$sid" --json 2>/dev/null || echo '{}')
+          for i in $(seq 1 40); do
+            "$QODERWAKE" session wait --session-id "$sid" --timeout 20 --interval 5 >/dev/null 2>&1 || true
+            events=$("$QODERWAKE" session events --session-id "$sid" --json 2>/dev/null || echo '{}')
             gate=$(printf '%s' "$events" | grep -o 'GATE: \(PASS\|BLOCK\)' | tail -1 || true)
             if [ -n "$gate" ]; then break; fi
           done
