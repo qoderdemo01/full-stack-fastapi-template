@@ -71,6 +71,14 @@ export type ItemPublic = {
      */
     description?: string | null;
     /**
+     * Price
+     */
+    price?: number;
+    /**
+     * Quantity
+     */
+    quantity?: number;
+    /**
      * Id
      */
     id: string;
@@ -110,6 +118,10 @@ export type ItemsPublic = {
      * Count
      */
     count: number;
+    /**
+     * Total
+     */
+    total: number;
 };
 
 /**
