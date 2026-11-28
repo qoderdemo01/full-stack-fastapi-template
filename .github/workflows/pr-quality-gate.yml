@@ -3,17 +3,20 @@ name: pr-quality-gate
 on:
   pull_request:
     types: [opened, synchronize, reopened]
+    branches: [master]
 
 jobs:
   qoderwake-gate:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Trigger QoderWake quality gate
+      - name: Run QoderWake quality gate
         env:
-          QODERWAKE_GATE_URL: ${{ secrets.QODERWAKE_GATE_URL }}
+          WAKER_ID: d45d449c2d74
+          AUTOMATION_ID: tr_665a3f5567999103c312ca87
         run: |
           set -euo pipefail
           payload=$(jq -n \
@@ -23,15 +26,19 @@ jobs:
             --arg sha "${{ github.sha }}" \
             --argjson pr "${{ github.event.pull_request.number }}" \
             '{repo:$repo, ref:$ref, baseRef:$base, commit:$sha, prNumber:$pr, environment:"ci"}')
-          echo "payload: $payload"
-          resp=$(curl -sS -X POST "$QODERWAKE_GATE_URL" \
-            -H 'Content-Type: application/json' \
-            -d "$payload")
-          echo "response: $resp"
-          echo "$resp" > gate-result.json
-      - name: Upload gate trigger result
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: qoderwake-gate-result
-          path: gate-result.json
+          echo "payload=$payload"
+          out=$(qoderwake automation invoke --waker-id "$WAKER_ID" --automation-id "$AUTOMATION_ID" --input "$payload" --json)
+          echo "$out"
+          sid=$(printf '%s' "$out" | jq -r '.sessionId')
+          gate=""
+          for i in $(seq 1 30); do
+            qoderwake session wait --session-id "$sid" --timeout 20 --interval 5 >/dev/null 2>&1 || true
+            events=$(qoderwake session events --session-id "$sid" --json 2>/dev/null || echo '{}')
+            gate=$(printf '%s' "$events" | grep -o 'GATE: \(PASS\|BLOCK\)' | tail -1 || true)
+            if [ -n "$gate" ]; then break; fi
+          done
+          echo "gate=${gate:-NONE}"
+          if [ "${gate:-NONE}" != "GATE: PASS" ]; then
+            echo "::error::QoderWake gate did not pass (${gate:-NONE})"
+            exit 1
+          fi
