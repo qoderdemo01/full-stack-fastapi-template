@@ -162,3 +162,24 @@ def test_delete_item_not_enough_permissions(
     assert response.status_code == 403
     content = response.json()
     assert content["detail"] == "Not enough permissions"
+
+
+def test_items_total_uses_price_times_quantity(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    before = client.get(
+        f"{settings.API_V1_STR}/items/", headers=normal_user_token_headers
+    ).json()["total"]
+    for title, price, quantity in (("demo-a", 12.5, 2), ("demo-b", 3.0, 5)):
+        response = client.post(
+            f"{settings.API_V1_STR}/items/",
+            headers=normal_user_token_headers,
+            json={"title": title, "price": price, "quantity": quantity},
+        )
+        assert response.status_code == 200
+        assert response.json()["price"] == price
+        assert response.json()["quantity"] == quantity
+    content = client.get(
+        f"{settings.API_V1_STR}/items/", headers=normal_user_token_headers
+    ).json()
+    assert round(content["total"] - before, 2) == 40.0
